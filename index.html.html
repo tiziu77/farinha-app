@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Farinha — Gestão de Pedidos</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0e0c; --surface: #1a1814; --surface2: #242118; --border: #2e2b24;
+    --accent: #e8c547; --text: #f0ece0; --text2: #9e9880; --text3: #5a5748;
+    --green: #5db87a; --red: #e05c5c; --orange: #e07a5b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; max-width: 480px; margin: 0 auto; }
+
+  header { padding: 24px 20px 16px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--bg); z-index: 100; }
+  .header-top { display: flex; align-items: center; justify-content: space-between; }
+  .logo { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+  .logo span { color: var(--accent); }
+  .hoje-badge { background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 4px 12px; font-size: 12px; color: var(--text2); }
+  .hoje-badge strong { color: var(--accent); }
+
+  .section { display: none; padding: 16px 20px 100px; }
+  .section.active { display: block; }
+  .section-title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 22px; margin-bottom: 6px; }
+  .section-sub { font-size: 13px; color: var(--text2); margin-bottom: 20px; }
+  .divider { height: 1px; background: var(--border); margin: 16px 0; }
+
+  .dia-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; margin-top: 16px; }
+  .dia-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; }
+  .dia-count { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 2px 10px; font-size: 12px; color: var(--text2); }
+
+  .cliente-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; }
+  .cliente-avatar { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-weight: 800; font-size: 16px; flex-shrink: 0; }
+  .cliente-info { flex: 1; min-width: 0; }
+  .cliente-nome { font-family: 'Syne', sans-serif; font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cliente-sub { font-size: 12px; color: var(--text2); margin-top: 4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+  .freq-badge { display: inline-block; padding: 2px 7px; border-radius: 5px; font-size: 10px; font-weight: 700; font-family: 'Syne', sans-serif; }
+  .freq-semanal { background: #1a2e1a; color: var(--green); }
+  .freq-quinzenal { background: #2a1e10; color: var(--orange); }
+
+  .btn-zap { background: #25d366; border: none; border-radius: 10px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: transform .15s; text-decoration: none; }
+  .btn-zap:active { transform: scale(.92); }
+  .btn-zap svg { width: 20px; height: 20px; fill: white; }
+
+  .btn-marcar { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 5px 9px; font-size: 11px; font-family: 'Syne', sans-serif; font-weight: 600; color: var(--text2); cursor: pointer; transition: all .15s; }
+  .btn-marcar:active { border-color: var(--accent); color: var(--accent); }
+
+  .proxima-ok { color: var(--green); }
+  .proxima-hoje { color: var(--accent); font-weight: 700; }
+  .proxima-atrasado { color: var(--red); }
+
+  .form-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 20px; }
+  .form-card-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px; margin-bottom: 14px; }
+  .form-section { margin-bottom: 14px; }
+  .form-label { font-family: 'Syne', sans-serif; font-weight: 600; font-size: 12px; color: var(--text2); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; display: block; }
+  .form-input { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; outline: none; transition: border-color .2s; -webkit-appearance: none; }
+  .form-input:focus { border-color: var(--accent); }
+  .form-input::placeholder { color: var(--text3); }
+  textarea.form-input { resize: none; line-height: 1.5; }
+
+  .dias-check { display: flex; flex-wrap: wrap; gap: 8px; }
+  .dia-check-btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--text2); font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; transition: all .15s; }
+  .dia-check-btn.sel { color: #0f0e0c; border-color: transparent; }
+
+  .freq-toggle { display: flex; gap: 8px; }
+  .freq-btn { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface2); color: var(--text2); font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; text-align: center; transition: all .15s; }
+  .freq-btn.sel-semanal { background: #1a2e1a; color: var(--green); border-color: var(--green); }
+  .freq-btn.sel-quinzenal { background: #2a1e10; color: var(--orange); border-color: var(--orange); }
+
+  .btn-primary { width: 100%; padding: 15px; background: var(--accent); color: var(--bg); border: none; border-radius: 12px; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 16px; cursor: pointer; transition: opacity .15s; margin-top: 4px; }
+  .btn-primary:active { opacity: .8; }
+
+  .clientes-list-item { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; }
+  .clientes-list-info { flex: 1; min-width: 0; }
+  .clientes-list-nome { font-family: 'Syne', sans-serif; font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .clientes-list-sub { font-size: 12px; color: var(--text2); margin-top: 3px; }
+  .btn-del { background: none; border: none; cursor: pointer; color: var(--text3); font-size: 18px; padding: 4px; }
+  .btn-del:active { color: var(--red); }
+
+  .msg-preview { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; font-size: 14px; line-height: 1.6; color: var(--text2); white-space: pre-wrap; margin-top: 8px; }
+
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--text3); }
+  .empty-state .emoji { font-size: 40px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; line-height: 1.6; }
+
+  .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--green); color: white; padding: 10px 20px; border-radius: 20px; font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 600; opacity: 0; transition: all .3s; pointer-events: none; z-index: 999; white-space: nowrap; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: var(--bg); border-top: 1px solid var(--border); display: flex; padding: 8px 0 20px; }
+  .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; background: none; border: none; color: var(--text3); font-family: 'DM Sans', sans-serif; font-size: 11px; transition: color .2s; }
+  .nav-btn.active { color: var(--accent); }
+  .nav-icon { font-size: 22px; }
+
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 200; align-items: flex-end; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border-radius: 20px 20px 0 0; padding: 24px 20px 40px; width: 100%; max-width: 480px; }
+  .modal-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 17px; margin-bottom: 8px; }
+  .modal-sub { font-size: 14px; color: var(--text2); margin-bottom: 20px; line-height: 1.5; }
+  .modal-btn { width: 100%; padding: 14px; border-radius: 12px; border: none; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px; cursor: pointer; margin-bottom: 10px; }
+  .modal-btn-confirm { background: var(--accent); color: var(--bg); }
+  .modal-btn-cancel { background: var(--surface2); color: var(--text2); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="logo">farinha<span>.</span>app</div>
+    <div class="hoje-badge" id="hoje-badge">...</div>
+  </div>
+</header>
+
+<div class="section active" id="sec-hoje">
+  <div class="dia-header">
+    <div class="dia-title" id="hoje-titulo">Pedidos de hoje</div>
+    <div class="dia-count" id="hoje-count">0 clientes</div>
+  </div>
+  <div id="hoje-lista"></div>
+</div>
+
+<div class="section" id="sec-clientes">
+  <div class="section-title">Clientes</div>
+  <div class="section-sub">Cadastre e gerencie seus clientes</div>
+  <div class="form-card">
+    <div class="form-card-title">➕ Novo cliente</div>
+    <div class="form-section">
+      <label class="form-label">Nome</label>
+      <input class="form-input" id="inp-nome" placeholder="Ex: Padaria do João" />
+    </div>
+    <div class="form-section">
+      <label class="form-label">WhatsApp (só números)</label>
+      <input class="form-input" id="inp-tel" placeholder="21999990000" type="tel" />
+    </div>
+    <div class="form-section">
+      <label class="form-label">Frequência</label>
+      <div class="freq-toggle">
+        <button class="freq-btn sel-semanal" id="freq-semanal" onclick="setFreq('semanal')">📦 Toda semana</button>
+        <button class="freq-btn" id="freq-quinzenal" onclick="setFreq('quinzenal')">📅 De 15 em 15 dias</button>
+      </div>
+    </div>
+    <div class="form-section">
+      <label class="form-label">Dias de entrega</label>
+      <div class="dias-check" id="dias-check"></div>
+    </div>
+    <button class="btn-primary" onclick="addCliente()">Salvar cliente</button>
+  </div>
+  <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:16px;margin-bottom:12px">
+    Cadastrados <span id="total-count" style="color:var(--text3);font-weight:400;font-size:13px"></span>
+  </div>
+  <div id="clientes-lista"></div>
+</div>
+
+<div class="section" id="sec-mensagem">
+  <div class="section-title">Mensagem</div>
+  <div class="section-sub">Texto enviado a todos os clientes</div>
+  <div class="form-section">
+    <label class="form-label">Texto</label>
+    <textarea class="form-input" id="inp-msg" rows="5"></textarea>
+    <div style="font-size:12px;color:var(--text3);margin-top:6px">Use <strong style="color:var(--accent)">{nome}</strong> para incluir o nome do cliente</div>
+  </div>
+  <button class="btn-primary" onclick="salvarMensagem()">Salvar mensagem</button>
+  <div class="divider"></div>
+  <label class="form-label">Prévia</label>
+  <div class="msg-preview" id="msg-preview"></div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-entrega">
+  <div class="modal">
+    <div class="modal-title" id="modal-titulo"></div>
+    <div class="modal-sub" id="modal-sub"></div>
+    <button class="modal-btn modal-btn-confirm" onclick="confirmarEntrega()">✅ Confirmar entrega de hoje</button>
+    <button class="modal-btn modal-btn-cancel" onclick="fecharModal()">Cancelar</button>
+  </div>
+</div>
+
+<div class="bottom-nav">
+  <button class="nav-btn active" id="nav-hoje" onclick="showSection('hoje')"><span class="nav-icon">📦</span><span>Hoje</span></button>
+  <button class="nav-btn" id="nav-clientes" onclick="showSection('clientes')"><span class="nav-icon">👥</span><span>Clientes</span></button>
+  <button class="nav-btn" id="nav-mensagem" onclick="showSection('mensagem')"><span class="nav-icon">💬</span><span>Mensagem</span></button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const DIAS = ['Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const DIAS_SHORT = ['Seg','Ter','Qua','Qui','Sex','Sáb'];
+const CORES = ['#e8c547','#5db87a','#5b8de8','#e07a5b','#b45be8','#e85b8d'];
+const CORES_BG = ['#2a2510','#102515','#101825','#251510','#1e1025','#25101a'];
+
+let clientes = JSON.parse(localStorage.getItem('clientes_v2') || '[]');
+let mensagem = localStorage.getItem('mensagem') || 'Oi {nome}! 👋 Tudo bem? Passando pra pegar seu pedido de farinha pra amanhã. Pode me confirmar a quantidade? 🌾';
+let diasSelecionados = [];
+let freqSelecionada = 'semanal';
+let modalIdx = -1;
+
+function salvar() { localStorage.setItem('clientes_v2', JSON.stringify(clientes)); }
+
+function showToast(msg, cor) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.background = cor || '#5db87a';
+  t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function showSection(s) {
+  document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('sec-' + s).classList.add('active');
+  document.getElementById('nav-' + s).classList.add('active');
+  if (s === 'hoje') renderHoje();
+  if (s === 'clientes') renderClientes();
+  if (s === 'mensagem') renderMensagem();
+}
+
+function setFreq(f) {
+  freqSelecionada = f;
+  document.getElementById('freq-semanal').className = 'freq-btn' + (f === 'semanal' ? ' sel-semanal' : '');
+  document.getElementById('freq-quinzenal').className = 'freq-btn' + (f === 'quinzenal' ? ' sel-quinzenal' : '');
+}
+
+function renderDiasCheck() {
+  document.getElementById('dias-check').innerHTML = DIAS.map((d, i) =>
+    `<button class="dia-check-btn ${diasSelecionados.includes(i) ? 'sel' : ''}"
+      style="${diasSelecionados.includes(i) ? `background:${CORES[i]};` : ''}"
+      onclick="toggleDia(${i})">${DIAS_SHORT[i]}</button>`
+  ).join('');
+}
+function toggleDia(i) {
+  diasSelecionados = diasSelecionados.includes(i) ? diasSelecionados.filter(d => d !== i) : [...diasSelecionados, i];
+  renderDiasCheck();
+}
+
+// ── LÓGICA HOJE ──
+function getDiaIdx(date) { const d = date.getDay(); return d === 0 ? -1 : d - 1; }
+function amanha() { const d = new Date(); d.setDate(d.getDate() + 1); return d; }
+function mesmoDia(a, b) { return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate(); }
+
+function deveAparecer(c) {
+  const diaAm = getDiaIdx(amanha());
+  if (diaAm < 0 || !c.dias.includes(diaAm)) return false;
+  if (c.freq === 'semanal') return true;
+  // quinzenal
+  if (!c.ultimaEntrega) return true;
+  const proxima = new Date(c.ultimaEntrega);
+  proxima.setDate(proxima.getDate() + 14);
+  return mesmoDia(proxima, amanha());
+}
+
+function proximaInfo(c) {
+  if (c.freq === 'semanal') return null;
+  if (!c.ultimaEntrega) return { txt: 'Nunca marcado', cls: 'proxima-atrasado' };
+  const proxima = new Date(c.ultimaEntrega);
+  proxima.setDate(proxima.getDate() + 14);
+  const hoje = new Date();
+  const diff = Math.round((proxima - hoje) / 86400000);
+  if (mesmoDia(proxima, amanha())) return { txt: 'Pedido amanhã! 🔔', cls: 'proxima-hoje' };
+  if (diff < 0) return { txt: `Atrasado ${Math.abs(diff)}d`, cls: 'proxima-atrasado' };
+  if (diff === 0) return { txt: 'Pedir hoje!', cls: 'proxima-hoje' };
+  return { txt: `Próxima em ${diff} dias`, cls: 'proxima-ok' };
+}
+
+function renderHoje() {
+  const h = new Date();
+  const diasNomes = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+  const meses = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  document.getElementById('hoje-badge').innerHTML = `<strong>${diasNomes[h.getDay()]}</strong>, ${h.getDate()} ${meses[h.getMonth()]}`;
+
+  const diaAm = getDiaIdx(amanha());
+  const lista = clientes.filter(deveAparecer);
+  document.getElementById('hoje-titulo').textContent = diaAm >= 0 ? `Pedidos pra ${DIAS[diaAm]}` : 'Sem entregas amanhã';
+  document.getElementById('hoje-count').textContent = `${lista.length} cliente${lista.length !== 1 ? 's' : ''}`;
+
+  const el = document.getElementById('hoje-lista');
+  if (lista.length === 0) {
+    el.innerHTML = `<div class="empty-state"><div class="emoji">🎉</div><p>Nenhum cliente para contatar hoje!<br>Aproveite o descanso.</p></div>`;
+    return;
+  }
+  el.innerHTML = lista.map(c => {
+    const i = clientes.indexOf(c);
+    const cor = CORES[c.dias[0] % CORES.length];
+    const corBg = CORES_BG[c.dias[0] % CORES_BG.length];
+    const msg = encodeURIComponent(mensagem.replace('{nome}', c.nome.split(' ')[0]));
+    const tel = c.tel.replace(/\D/g,'');
+    const link = `https://web.whatsapp.com/send?phone=55${tel}&text=${msg}`;
+    const badge = c.freq === 'quinzenal'
+      ? `<span class="freq-badge freq-quinzenal">quinzenal</span>`
+      : `<span class="freq-badge freq-semanal">semanal</span>`;
+    const marcarBtn = c.freq === 'quinzenal'
+      ? `<button class="btn-marcar" onclick="abrirModal(${i})">📅 Marcar entrega</button>` : '';
+    return `<div class="cliente-card">
+      <div class="cliente-avatar" style="background:${corBg};color:${cor}">${c.nome[0].toUpperCase()}</div>
+      <div class="cliente-info">
+        <div class="cliente-nome">${c.nome}</div>
+        <div class="cliente-sub">${badge}${marcarBtn}</div>
+      </div>
+      <a href="${link}" target="_blank" class="btn-zap">
+        <svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+      </a>
+    </div>`;
+  }).join('');
+}
+
+// ── MODAL ──
+function abrirModal(i) {
+  modalIdx = i;
+  const c = clientes[i];
+  document.getElementById('modal-titulo').textContent = `Marcar entrega — ${c.nome}`;
+  const info = proximaInfo(c);
+  document.getElementById('modal-sub').textContent = info
+    ? `Status: ${info.txt}\n\nAo confirmar, a próxima entrega será calculada para daqui 15 dias.`
+    : 'Ao confirmar, a próxima entrega será em 15 dias.';
+  document.getElementById('modal-entrega').classList.add('open');
+}
+function fecharModal() { document.getElementById('modal-entrega').classList.remove('open'); modalIdx = -1; }
+function confirmarEntrega() {
+  if (modalIdx < 0) return;
+  clientes[modalIdx].ultimaEntrega = new Date().toISOString();
+  salvar(); fecharModal(); renderHoje();
+  showToast('✅ Entrega marcada! Próxima em 15 dias.');
+}
+
+// ── CLIENTES ──
+function addCliente() {
+  const nome = document.getElementById('inp-nome').value.trim();
+  const tel = document.getElementById('inp-tel').value.trim();
+  if (!nome) { showToast('⚠️ Digite o nome', '#e07a5b'); return; }
+  if (!tel || tel.replace(/\D/g,'').length < 10) { showToast('⚠️ WhatsApp inválido', '#e07a5b'); return; }
+  if (!diasSelecionados.length) { showToast('⚠️ Selecione ao menos um dia', '#e07a5b'); return; }
+  clientes.push({ nome, tel, dias: [...diasSelecionados], freq: freqSelecionada, ultimaEntrega: null });
+  salvar();
+  document.getElementById('inp-nome').value = '';
+  document.getElementById('inp-tel').value = '';
+  diasSelecionados = []; freqSelecionada = 'semanal'; setFreq('semanal');
+  renderDiasCheck(); renderClientes();
+  showToast(`✅ ${nome} adicionado!`);
+}
+
+function renderClientes() {
+  renderDiasCheck();
+  document.getElementById('total-count').textContent = `(${clientes.length})`;
+  const el = document.getElementById('clientes-lista');
+  if (!clientes.length) { el.innerHTML = `<div class="empty-state"><div class="emoji">👆</div><p>Nenhum cliente ainda.</p></div>`; return; }
+  el.innerHTML = clientes.map((c, i) => {
+    const cor = CORES[c.dias[0] % CORES.length];
+    const corBg = CORES_BG[c.dias[0] % CORES_BG.length];
+    const diasTxt = c.dias.map(d => DIAS_SHORT[d]).join(', ');
+    const freqTxt = c.freq === 'quinzenal' ? '📅 Quinzenal' : '📦 Semanal';
+    const info = proximaInfo(c);
+    const proxTxt = info ? ` · <span class="${info.cls}">${info.txt}</span>` : '';
+    return `<div class="clientes-list-item">
+      <div style="width:38px;height:38px;border-radius:8px;background:${corBg};color:${cor};display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:14px;flex-shrink:0">${c.nome[0].toUpperCase()}</div>
+      <div class="clientes-list-info">
+        <div class="clientes-list-nome">${c.nome}</div>
+        <div class="clientes-list-sub">${freqTxt} · ${diasTxt}${proxTxt}</div>
+      </div>
+      <button class="btn-del" onclick="delCliente(${i})">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function delCliente(i) {
+  const nome = clientes[i].nome; clientes.splice(i, 1); salvar(); renderClientes();
+  showToast(`🗑️ ${nome} removido`);
+}
+
+// ── MENSAGEM ──
+function renderMensagem() { document.getElementById('inp-msg').value = mensagem; atualizarPrevia(); }
+function atualizarPrevia() { document.getElementById('msg-preview').textContent = document.getElementById('inp-msg').value.replace('{nome}', 'João'); }
+function salvarMensagem() { mensagem = document.getElementById('inp-msg').value; localStorage.setItem('mensagem', mensagem); atualizarPrevia(); showToast('✅ Mensagem salva!'); }
+
+// INIT
+document.getElementById('inp-msg').addEventListener('input', atualizarPrevia);
+document.getElementById('modal-entrega').addEventListener('click', e => { if (e.target.id === 'modal-entrega') fecharModal(); });
+renderHoje(); renderDiasCheck(); renderMensagem();
+</script>
+</body>
+</html>
